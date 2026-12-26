@@ -1,6 +1,11 @@
 (function () {
   'use strict';
 
+  /* Where completed applications are sent. Leave blank to post to Netlify Forms
+     on this page. Paste a deployed Google Apps Script Web App URL (ends in /exec)
+     here to send applications to a Google Sheet instead. See README.md. */
+  var FORM_ENDPOINT = '';
+
   /* Analytics: three events only (page view, form started, form submitted).
      Swap trackEvent() for your analytics tool's call (e.g. plausible(), gtag()). */
   function trackEvent(name, data) {
@@ -193,15 +198,23 @@
     }
 
     trackEvent('form_submitted');
-
-    /* Netlify Forms handles the network submit (data-netlify + AJAX below).
-       We intercept only to swap in the thank-you screen without a full reload. */
     event.preventDefault();
+
+    /* FORM_ENDPOINT (set at the top of this file) is where applications are sent.
+       Left blank, this posts to Netlify Forms on the current page ("/").
+       Set it to a Google Apps Script Web App URL to send to a Google Sheet instead.
+       The CV file must travel as real multipart/form-data, so we post the FormData
+       object itself, not a URL-encoded string (which would drop the file). */
     var data = new FormData(form);
-    fetch('/', {
+    var endpoint = FORM_ENDPOINT || '/';
+    var isExternal = /^https?:\/\//i.test(endpoint);
+
+    fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: new URLSearchParams(data).toString(),
+      body: data,
+      /* Apps Script Web App responses aren't readable cross-origin; "no-cors"
+         still sends the request, we just can't inspect the response. */
+      mode: isExternal ? 'no-cors' : 'same-origin',
     })
       .then(function () { showThankYou(); })
       .catch(function () { showThankYou(); });
