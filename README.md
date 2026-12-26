@@ -33,41 +33,34 @@ rather have an actual Tailwind build, running `npx tailwindcss` with the tokens 
    to turn on an email notification to your inbox for new submissions.
 4. Point your domain (e.g. `careers.dentaltherapy.sg`) at the Netlify site once DNS is ready.
 
-## Sending applications to a Google Sheet (instead of Netlify)
+## Sending applications by email (instead of Netlify)
 
 Since the live preview is on GitHub Pages (static hosting, no form backend), applications need
-somewhere to land. `apps-script/Code.gs` is a small Google Apps Script backend that appends each
-submission to a Google Sheet and emails a notification to `careers@dentaltherapy.sg`. Set this up
-**on the Google account you want to own the data** (your work account, not a personal one):
+somewhere to land. `apps-script/Code.gs` is a small, **standalone** Google Apps Script (it is not
+attached to any spreadsheet or Drive file) that emails each submission straight to
+`careers@dentaltherapy.sg`, with the CV attached to the email. Nothing is written to Sheets or
+saved to Drive, so this only ever asks Google for permission to send email as you. Set this up on
+whichever Google account should be sending these notification emails:
 
-1. Sign in to that Google account, go to [sheets.google.com](https://sheets.google.com), and
-   create a new blank spreadsheet. Name it something like "OHT Applications."
-2. In the sheet, add a header row in row 1 (copy this in):
-   `Submitted At, Full Name, Mobile, Email, Qualification, SDC Register, Spoken Chinese, Years Practising, Workplace Type, Why Founding Role, CV Link, UTM Source, UTM Medium, UTM Campaign`
-3. Go to **Extensions → Apps Script**. Delete the placeholder code and paste in the contents of
-   `apps-script/Code.gs` from this repo.
-4. At the top of the pasted code, confirm `NOTIFY_EMAIL` is the address you want notified
-   (defaults to `careers@dentaltherapy.sg`).
-5. Click **Deploy → New deployment**. For "Select type," choose **Web app**. Set:
+1. Go to [script.google.com](https://script.google.com) and click **New project**.
+2. Delete the placeholder code in `Code.gs` and paste in the contents of `apps-script/Code.gs`
+   from this repo.
+3. At the top of the pasted code, confirm `NOTIFY_EMAIL` is the address you want applications sent
+   to (defaults to `careers@dentaltherapy.sg`).
+4. Click **Deploy → New deployment**. For "Select type," choose **Web app**. Set:
    - Execute as: **Me** (your account)
    - Who has access: **Anyone**
-   (This makes the endpoint a public write-only URL — only this script can write to your sheet,
-   and it only ever appends rows, so this is the normal way to do this.)
-6. Click **Deploy**, authorize the permissions Google asks for (it needs to read/write this sheet,
-   create files in Drive for CVs, and send email), then copy the **Web app URL** — it ends in
-   `/exec`.
-7. Open `js/main.js` in this project, find `var FORM_ENDPOINT = '';` near the top, and paste the
+   (This makes the endpoint a public write-only URL. It only ever sends an email; it can't read or
+   change anything in your account.)
+5. Click **Deploy**, authorize the one permission Google asks for (send email as you), then copy
+   the **Web app URL** — it ends in `/exec`.
+6. Open `js/main.js` in this project, find `var FORM_ENDPOINT = '';` near the top, and paste the
    URL between the quotes.
-8. Commit and push (or re-publish) so the live site picks up the change.
+7. Commit and push (or re-publish) so the live site picks up the change.
 
-CVs are saved into a Drive folder called "OHT Application CVs," created next to the sheet the
-first time someone applies, and each sheet row links straight to the saved file.
-
-**If you'd rather I do steps 1–6 myself**, the only extra decision is whose Drive the sheet and
-CVs should live in. I don't have a way to sign in to your work Google account, so you'd need to
-either do that part yourself and send me just the step‑7 URL, or add that work account as a
-connector in this app (Settings → Connectors) and tell me once it's connected, so steps 1–6 happen
-in the right place from the start.
+**If you'd rather I do steps 1–5 myself**, I don't have a way to sign in to any Google account to
+create or deploy a script there, so you'd need to do those steps yourself and send me just the
+step‑6 URL — I'll paste it into `FORM_ENDPOINT` and push the update.
 
 ## Sharing links with UTM tags
 

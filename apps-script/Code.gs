@@ -1,14 +1,16 @@
 /**
  * Google Apps Script backend for the OHT application form.
- * Paste this into Extensions > Apps Script on the applications spreadsheet,
- * then deploy it as a Web App (see README.md for the exact steps).
+ * Standalone script (not attached to any spreadsheet or Drive file) -
+ * create it directly at script.google.com, then deploy it as a Web App
+ * (see README.md for the exact steps).
+ *
+ * Each submission is emailed straight to NOTIFY_EMAIL, with the CV
+ * attached to the email. Nothing is written to Sheets or saved to Drive.
  */
 
 var NOTIFY_EMAIL = 'careers@dentaltherapy.sg';
-var CV_FOLDER_NAME = 'OHT Application CVs';
 
 function doPost(e) {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
   var p = e.parameter;
 
   // Honeypot: real visitors never fill this in. Silently drop anything that does.
@@ -16,31 +18,10 @@ function doPost(e) {
     return jsonResponse_({ ok: true });
   }
 
-  var cvLink = '';
+  var attachments = [];
   if (e.files && e.files['cv']) {
-    var folder = getOrCreateCvFolder_();
-    var saved = folder.createFile(e.files['cv']);
-    saved.setName((p['full_name'] || 'Unnamed') + ' - ' + saved.getName());
-    cvLink = saved.getUrl();
+    attachments.push(e.files['cv']);
   }
-
-  var row = [
-    new Date(),
-    p['full_name'] || '',
-    p['mobile'] || '',
-    p['email'] || '',
-    p['qualification'] || '',
-    p['sdc_register'] || '',
-    p['spoken_chinese'] || '',
-    p['years_practising'] || '',
-    p['workplace_type'] || '',
-    p['why_founding'] || '',
-    cvLink,
-    p['utm_source'] || '',
-    p['utm_medium'] || '',
-    p['utm_campaign'] || '',
-  ];
-  sheet.appendRow(row);
 
   MailApp.sendEmail({
     to: NOTIFY_EMAIL,
@@ -57,22 +38,14 @@ function doPost(e) {
       'Years practising: ' + (p['years_practising'] || ''),
       'Workplace type: ' + (p['workplace_type'] || ''),
       'Why a founding role: ' + (p['why_founding'] || ''),
-      'CV: ' + (cvLink || '(not attached)'),
+      'CV: ' + (attachments.length ? 'attached to this email' : '(not attached)'),
       '',
-      'Came from: ' + [p['utm_source'], p['utm_medium'], p['utm_campaign']].filter(String).join(' / ') || 'direct',
-      '',
-      'Full record: ' + SpreadsheetApp.getActiveSpreadsheet().getUrl(),
+      'Came from: ' + ([p['utm_source'], p['utm_medium'], p['utm_campaign']].filter(String).join(' / ') || 'direct'),
     ].join('\n'),
+    attachments: attachments,
   });
 
   return jsonResponse_({ ok: true });
-}
-
-function getOrCreateCvFolder_() {
-  var parents = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId()).getParents();
-  var parentFolder = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
-  var existing = parentFolder.getFoldersByName(CV_FOLDER_NAME);
-  return existing.hasNext() ? existing.next() : parentFolder.createFolder(CV_FOLDER_NAME);
 }
 
 function jsonResponse_(obj) {
