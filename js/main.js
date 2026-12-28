@@ -1,10 +1,9 @@
 (function () {
   'use strict';
 
-  /* Where completed applications are sent. Leave blank to post to Netlify Forms
-     on this page. Paste a deployed Google Apps Script Web App URL (ends in /exec)
-     here to send applications to a Google Sheet instead. See README.md. */
-  var FORM_ENDPOINT = '';
+  /* Where completed applications are sent: a deployed Google Apps Script Web App
+     that emails each submission to careers@dentaltherapy.sg. See README.md. */
+  var FORM_ENDPOINT = 'https://script.google.com/macros/s/AKfycbxH3bo_cGqswu-F_wSf0Q4knDe5y7tcuUkELzGbHi6C7zNtEaXfvFUdPY4PgR63UV1N6Q/exec';
 
   /* Analytics: three events only (page view, form started, form submitted).
      Swap trackEvent() for your analytics tool's call (e.g. plausible(), gtag()). */
